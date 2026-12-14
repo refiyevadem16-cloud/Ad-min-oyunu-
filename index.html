@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elanlar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+  body { background: #111827; color: #fff; padding: 12px; }
+  .top { display: flex; justify-content: space-between; align-items: center; background: #1f2937; padding: 12px; border-radius: 12px; margin-bottom: 12px; }
+  .top h1 { font-size: 18px; color: #34d399; }
+  .btn-add { background: #10b981; color: #000; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; }
+  .btn-add:active { transform: scale(0.96); }
+  .box { background: #1f2937; padding: 14px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #374151; }
+  input, select, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #374151; background: #111827; color: #fff; font-size: 14px; }
+  .btn-save { width: 100%; background: #3b82f6; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
+  .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .card { background: #1f2937; border: 1px solid #374151; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .card-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .cat { background: #2563eb; padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+  .price { color: #34d399; font-weight: bold; font-size: 16px; }
+  .title { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
+  .desc { font-size: 13px; color: #d1d5db; margin-bottom: 8px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #374151; padding-top: 8px; font-size: 12px; color: #9ca3af; }
+  .actions { display: flex; align-items: center; gap: 8px; }
+  .call { background: #059669; color: #fff; text-decoration: none; padding: 6px 10px; border-radius: 6px; font-weight: bold; }
+  .del { background: #dc2626; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>📢 Elanlar</h1>
+  <button type="button" id="openFormBtn" class="btn-add">+ Elan Qoy</button>
+</div>
+
+<div id="formBox" class="box" style="display: none;">
+  <input type="text" id="title" placeholder="Elanın adı (Məs: Telefon, Maşın, Ev)">
+  <select id="cat">
+    <option value="Elektronika">Elektronika</option>
+    <option value="Nəqliyyat">Nəqliyyat</option>
+    <option value="Əmlak">Əmlak</option>
+    <option value="Xidmət">Xidmət</option>
+    <option value="Digər">Digər</option>
+  </select>
+  <input type="text" id="price" placeholder="Qiymət (Məs: 250 AZN)">
+  <input type="text" id="city" placeholder="Şəhər (Məs: Bakı)">
+  <input type="tel" id="phone" placeholder="Telefon (Məs: 050 123 45 67)">
+  <textarea id="desc" rows="3" placeholder="Elan haqqında məlumat yaz..."></textarea>
+  <button type="button" id="saveBtn" class="btn-save">Paylaş</button>
+</div>
+
+<div class="search-row">
+  <input type="text" id="search" placeholder="Axtar...">
+  <select id="filterCat" style="width: 45%;">
+    <option value="ALL">Hamısı</option>
+    <option value="Elektronika">Elektronika</option>
+    <option value="Nəqliyyat">Nəqliyyat</option>
+    <option value="Əmlak">Əmlak</option>
+    <option value="Xidmət">Xidmət</option>
+    <option value="Digər">Digər</option>
+  </select>
+</div>
+
+<div id="list"></div>
+
+<script>
+  var elanlar = [
+    { id: 101, title: "PlayStation 5 Slim", cat: "Elektronika", price: "850 AZN", city: "Bakı", phone: "0501234567", desc: "Təzə kimidir, 2 pultla verilir." },
+    { id: 102, title: "Velosiped satılır", cat: "Nəqliyyat", price: "180 AZN", city: "Sumqayıt", phone: "0557654321", desc: "Heç bir problemi yoxdur." }
+  ];
+
+  try {
+    var saved = localStorage.getItem("menim_elanlarim_v2");
+    if (saved) {
+      elanlar = JSON.parse(saved);
+    }
+  } catch (e) {}
+
+  var openFormBtn = document.getElementById("openFormBtn");
+  var formBox = document.getElementById("formBox");
+  var saveBtn = document.getElementById("saveBtn");
+  var searchInput = document.getElementById("search");
+  var filterCat = document.getElementById("filterCat");
+  var listDiv = document.getElementById("list");
+
+  function saveToStorage() {
+    try {
+      localStorage.setItem("menim_elanlarim_v2", JSON.stringify(elanlar));
+    } catch (e) {}
+  }
+
+  openFormBtn.addEventListener("click", function() {
+    if (formBox.style.display === "none") {
+      formBox.style.display = "block";
+      openFormBtn.textContent = "✕ Bağla";
+    } else {
+      formBox.style.display = "none";
+      openFormBtn.textContent = "+ Elan Qoy";
+    }
+  });
+
+  saveBtn.addEventListener("click", function() {
+    var title = document.getElementById("title").value.trim();
+    var cat = document.getElementById("cat").value;
+    var price = document.getElementById("price").value.trim();
+    var city = document.getElementById("city").value.trim();
+    var phone = document.getElementById("phone").value.trim();
+    var desc = document.getElementById("desc").value.trim();
+
+    if (!title || !price || !phone) {
+      alert("Elanın adını, qiymətini və telefon nömrəsini yaz!");
+      return;
+    }
+
+    elanlar.unshift({
+      id: Date.now(),
+      title: title,
+      cat: cat,
+      price: price,
+      city: city || "Bakı",
+      phone: phone,
+      desc: desc || "Əlavə məlumat yoxdur."
+    });
+
+    saveToStorage();
+
+    document.getElementById("title").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("city").value = "";
+    document.getElementById("phone").value = "";
+    document.getElementById("desc").value = "";
+
+    formBox.style.display = "none";
+    openFormBtn.textContent = "+ Elan Qoy";
+    showList();
+  });
+
+  listDiv.addEventListener("click", function(event) {
+    if (event.target.classList.contains("del")) {
+      var idToDelete = Number(event.target.getAttribute("data-id"));
+      elanlar = elanlar.filter(function(item) {
+        return item.id !== idToDelete;
+      });
+      saveToStorage();
+      showList();
+    }
+  });
+
+  searchInput.addEventListener("input", showList);
+  filterCat.addEventListener("change", showList);
+
+  function showList() {
+    var s = searchInput.value.toLowerCase();
+    var c = filterCat.value;
+    listDiv.innerHTML = "";
+
+    for (var i = 0; i < elanlar.length; i++) {
+      var e = elanlar[i];
+      if (c !== "ALL" && e.cat !== c) continue;
+      if (s && e.title.toLowerCase().indexOf(s) === -1 && e.city.toLowerCase().indexOf(s) === -1) continue;
+
+      var card = document.createElement("div");
+      card.className = "card";
+
+      var head = document.createElement("div");
+      head.className = "card-head";
+      head.innerHTML = '<span class="cat"></span><span class="price"></span>';
+      head.querySelector(".cat").textContent = e.cat;
+      head.querySelector(".price").textContent = e.price;
+
+      var titleEl = document.createElement("div");
+      titleEl.className = "title";
+      titleEl.textContent = e.title;
+
+      var descEl = document.createElement("div");
+      descEl.className = "desc";
+      descEl.textContent = e.desc;
+
+      var foot = document.createElement("div");
+      foot.className = "foot";
+
+      var citySpan = document.createElement("span");
+      citySpan.textContent = "📍 " + e.city;
+
+      var actions = document.createElement("div");
+      actions.className = "actions";
+
+      var callLink = document.createElement("a");
+      callLink.className = "call";
+      callLink.href = "tel:" + e.phone;
+      callLink.textContent = "Zəng et";
+
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "del";
+      delBtn.setAttribute("data-id", e.id);
+      delBtn.textContent = "Sil";
+
+      actions.appendChild(callLink);
+      actions.appendChild(delBtn);
+
+      foot.appendChild(citySpan);
+      foot.appendChild(actions);
+
+      card.appendChild(head);
+      card.appendChild(titleEl);
+      card.appendChild(descEl);
+      card.appendChild(foot);
+
+      listDiv.appendChild(card);
+    }
+
+    if (listDiv.innerHTML === "") {
+      listDiv.innerHTML = '<p style="text-align:center; color:#9ca3af; padding:20px;">Heç bir elan tapılmadı.</p>';
+    }
+  }
+
+  showList();
+</script>
+</body>
+</html>
